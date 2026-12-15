@@ -620,6 +620,7 @@
     demoMode = true;
     document.body.classList.add('demo');
     document.body.classList.remove('ar-live');
+    document.documentElement.classList.remove('ar-live');
     ui.simBar.classList.remove('hidden');
     ui.modePill.textContent = '🧪 โหมดจำลอง' + (reason ? ' · ' + reason : '');
     ui.modePill.classList.remove('hidden');
@@ -837,6 +838,7 @@
       settled = true;
       ui.loader.classList.add('hidden');
       document.body.classList.add('ar-live');
+      document.documentElement.classList.add('ar-live');
       ui.modePill.textContent = '📷 กล้อง AR พร้อมแล้ว';
       ui.modePill.classList.remove('hidden');
       setTimeout(() => ui.modePill.classList.add('hidden'), 2500);
@@ -854,8 +856,9 @@
     if (scene.hasLoaded) go();
     else scene.addEventListener('loaded', go, { once: true });
 
-    // กันค้าง: ถ้า 25 วินาทียังไม่พร้อม ให้สลับไปโหมดจำลอง
-    setTimeout(() => fail('กล้องใช้เวลานานเกินไป'), 25000);
+    // กันค้าง: ถ้า 60 วินาทียังไม่พร้อม (targets.mind ~6.6 MB อาจโหลดช้าบนเน็ตมือถือ) ให้สลับไปโหมดจำลอง
+    setTimeout(() => { if (!settled) ui.loaderText.textContent = 'กำลังโหลดข้อมูลป้าย... (เน็ตช้า รอสักครู่)'; }, 8000);
+    setTimeout(() => fail('โหลดข้อมูลป้ายหรือเปิดกล้องใช้เวลานานเกินไป'), 60000);
   }
 
   /* =========================================================

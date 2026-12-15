@@ -35,6 +35,9 @@ html, body {
   -webkit-user-select: none;
   user-select: none;
 }
+/* สีพื้นต้องอยู่ที่ <html> เท่านั้น: ถ้า <body> มีสีพื้นของตัวเอง จะบังวิดีโอกล้องของ MindAR (z-index: -2) */
+html { background: var(--red-deep); }
+body { background: transparent; }
 
 button { font-family: inherit; cursor: pointer; }
 .hidden { display: none !important; }
@@ -68,7 +71,10 @@ button { font-family: inherit; cursor: pointer; }
 
 /* เมื่อกล้อง AR ทำงาน ซ่อนพื้นหลังเพื่อให้เห็นวิดีโอ */
 body.ar-live .bg-pcb { display: none; }
-body.ar-live { background: #000; }
+html.ar-live { background: #000; }
+body.ar-live { background: transparent !important; }
+/* ซ่อนปุ่ม VR/AR/เต็มจอของ A-Frame */
+.a-enter-vr, .a-enter-ar, .a-orientation-modal { display: none !important; }
 
 /* A-Frame / MindAR */
 a-scene { position: fixed; inset: 0; }
