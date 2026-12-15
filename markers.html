@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#8B0000">
+  <title>Markers · ส่องปั๊บ รับเฮง by Electronics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@700;900&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="data.js"></script>
+  <style>
+    :root { --red: #8B0000; --red-bright: #B30000; --gold: #FFD700; --gold-soft: #FFE680; --ink: #2a0000; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Prompt', system-ui, sans-serif;
+      color: #fff;
+      background: radial-gradient(ellipse at 50% 0%, #6a0000, #2a0000 70%) fixed;
+      min-height: 100vh;
+    }
+    header.bar {
+      position: sticky; top: 0; z-index: 5;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      padding: 12px 18px;
+      background: rgba(40, 0, 0, 0.92);
+      border-bottom: 1.5px solid rgba(255, 215, 0, 0.5);
+      backdrop-filter: blur(6px);
+    }
+    header.bar h1 { margin: 0; font-size: 18px; color: var(--gold); flex: 1; min-width: 220px; }
+    header.bar h1 small { display: block; font-size: 12px; font-weight: 400; color: var(--gold-soft); opacity: 0.85; }
+    .tabs { display: flex; gap: 6px; background: rgba(0,0,0,0.35); padding: 4px; border-radius: 12px; }
+    .tab {
+      border: 0; border-radius: 9px; padding: 9px 16px;
+      font: 600 14px 'Prompt', sans-serif;
+      color: var(--gold-soft); background: transparent; cursor: pointer;
+    }
+    .tab.active { background: var(--gold); color: var(--ink); }
+    main { padding: 18px; max-width: 1280px; margin: 0 auto; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .tools {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      padding: 12px 14px; margin-bottom: 16px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 215, 0, 0.3);
+      font-size: 14px;
+    }
+    .tools label { color: var(--gold-soft); }
+    .tools input[type=url] {
+      flex: 1; min-width: 240px;
+      padding: 9px 12px; border-radius: 10px;
+      border: 1px solid rgba(255, 215, 0, 0.5);
+      background: rgba(0, 0, 0, 0.35); color: #fff;
+      font: 14px 'Prompt', sans-serif;
+    }
+    .tools select {
+      padding: 8px 10px; border-radius: 10px;
+      border: 1px solid rgba(255, 215, 0, 0.5);
+      background: #3a0000; color: #fff; font: 14px 'Prompt', sans-serif;
+    }
+    .btn {
+      border: 0; border-radius: 10px; padding: 9px 16px; cursor: pointer;
+      font: 700 14px 'Prompt', sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, #fff3a6, var(--gold) 50%, #d9a400);
+      box-shadow: 0 3px 0 #8a6a00;
+    }
+    .btn.ghost { color: var(--gold); background: rgba(0,0,0,0.3); border: 1.5px solid rgba(255,215,0,0.6); box-shadow: none; }
+    .btn:active { transform: translateY(2px); }
+    .btn:disabled { opacity: 0.6; cursor: wait; }
+    .hint { font-size: 13px; line-height: 1.6; color: rgba(255,255,255,0.8); margin: 0 0 16px; }
+    .hint b { color: var(--gold); }
+    .hint code { background: rgba(0,0,0,0.4); padding: 1px 6px; border-radius: 6px; color: var(--gold-soft); }
+
+    /* Banner */
+    .banner-wrap { display: flex; justify-content: center; }
+    #banner-canvas {
+      width: min(100%, 1200px);
+      height: auto;
+      aspect-ratio: 2 / 1;
+      border-radius: 6px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,215,0,0.3);
+      background: #5a0000;
+    }
+    .dim { text-align: center; color: var(--gold-soft); font-size: 13px; margin-top: 10px; }
+
+    /* Cards */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 18px;
+    }
+    .card-item {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 215, 0, 0.3);
+      border-radius: 16px;
+      padding: 12px;
+      text-align: center;
+    }
+    .card-item img { width: 100%; aspect-ratio: 1; display: block; border-radius: 8px; background: #5a0000; }
+    .card-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 13px; }
+    .card-meta b { color: var(--gold); font-size: 15px; }
+    .card-meta .zh { font-family: 'Noto Sans SC', sans-serif; font-weight: 900; }
+
+    @media print {
+      @page { margin: 10mm; }
+      body { background: #fff; }
+      header.bar, .tools, .hint, .dim, .card-meta .btn { display: none !important; }
+      main { padding: 0; max-width: none; }
+      .cards { grid-template-columns: repeat(2, 1fr); gap: 8mm; }
+      .card-item { border: 0; background: none; padding: 0; break-inside: avoid; page-break-inside: avoid; }
+      .card-item img { border-radius: 0; }
+      .card-meta { color: #000; justify-content: center; margin-top: 2mm; }
+      .card-meta b { color: #000; }
+      #banner-canvas { width: 100%; box-shadow: none; border-radius: 0; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <h1>🏮 Markers · ส่องปั๊บ รับเฮง by Electronics
+      <small>ใช้สร้างป้ายไวนิล และภาพสำหรับ Compile <code>targets.mind</code></small></h1>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="banner" role="tab">ป้ายไวนิล 5+4 (200×100 ซม.)</button>
+      <button class="tab" data-tab="cards" role="tab">การ์ด Marker แยก 9 ใบ</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ========== TAB 1: BANNER ========== -->
+    <section id="panel-banner" class="panel active">
+      <div class="tools">
+        <label for="qr-url">ลิงก์เกมสำหรับ QR:</label>
+        <input id="qr-url" type="url" placeholder="https://username.github.io/repo/">
+        <button id="btn-qr" class="btn ghost" type="button">อัปเดต QR</button>
+        <label for="res">ความละเอียดไฟล์:</label>
+        <select id="res">
+          <option value="20">20 px/ซม. (4000×2000)</option>
+          <option value="30" selected>30 px/ซม. (6000×3000)</option>
+          <option value="40">40 px/ซม. (8000×4000 ≈ 100 dpi)</option>
+        </select>
+        <button id="btn-dl-banner" class="btn" type="button">⬇ ดาวน์โหลดป้าย PNG</button>
+        <button class="btn ghost btn-print" type="button">🖨 พิมพ์</button>
+      </div>
+      <p class="hint">
+        ป้ายนี้มีเฉพาะ <b>อักษรจีน + พินอิน และคำอ่าน</b> (ไม่มีคำแปลไทย) เพื่อให้ผู้เล่นต้องเดาจากคำใบ้ในเกม ·
+        การ์ดแต่ละช่องในป้าย <b>เป็นภาพเดียวกับการ์ด Marker แยก</b> ทุกพิกเซล ดังนั้นให้ใช้ไฟล์การ์ดแยก 9 ใบไป Compile <code>targets.mind</code>
+      </p>
+      <div class="banner-wrap"><canvas id="banner-canvas" width="1200" height="600"></canvas></div>
+      <div class="dim">สัดส่วนจริง 200 × 100 ซม. (แนวนอน) · การ์ด 2 แถว (5+4) ช่องละ 35.5 × 35.5 ซม. · ช่องที่ 10 เป็น QR + วิธีเล่น</div>
+    </section>
+
+    <!-- ========== TAB 2: CARDS ========== -->
+    <section id="panel-cards" class="panel">
+      <div class="tools">
+        <button id="btn-dl-all" class="btn" type="button">⬇ ดาวน์โหลดทั้ง 9 ใบ (marker-0 ถึง marker-8)</button>
+        <button class="btn ghost btn-print" type="button">🖨 พิมพ์การ์ดทั้งหมด</button>
+      </div>
+      <p class="hint">
+        แต่ละใบมี <b>ลายวงจร PCB, รอยบากวงแหวน, ชิป และไอคอนมุมกรอบที่ต่างกัน</b> เพื่อเพิ่ม Feature Points ให้ MindAR แยกแยะได้แม่น ·
+        ตอน Compile ต้องอัปโหลด <b>เรียงลำดับ marker-0 → marker-8</b> ให้ตรงกับ <code>targetIndex</code> ใน <code>data.js</code>
+      </p>
+      <div id="cards" class="cards"></div>
+    </section>
+  </main>
+
+  <script>
+  (function () {
+    'use strict';
+    const DATA = window.BLESSINGS;
+    const CARD = 1024; // ขนาดภาพการ์ด marker (px)
+    const FONT_ZH = '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';
+    const FONT_TH = '"Prompt", sans-serif';
+    const GOLD = '#FFD700';
+
+    /* ---------- PRNG แบบกำหนด seed (ภาพเหมือนเดิมทุกครั้ง) ---------- */
+    function mulberry32(a) {
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    /* ---------- ไอคอนอิเล็กทรอนิกส์ 9 แบบ (หนึ่งแบบต่อหนึ่งการ์ด) ---------- */
+    const ICONS = [
+      function resistor(c) { c.beginPath(); c.moveTo(-40, 0); c.lineTo(-24, 0); const z = [-24, -16, -8, 0, 8, 16, 24]; z.forEach((x, k) => c.lineTo(x, k % 2 ? -14 : 14)); c.lineTo(24, 0); c.lineTo(40, 0); c.stroke(); },
+      function capacitor(c) { c.beginPath(); c.moveTo(-40, 0); c.lineTo(-8, 0); c.moveTo(8, 0); c.lineTo(40, 0); c.moveTo(-8, -24); c.lineTo(-8, 24); c.stroke(); c.beginPath(); c.arc(28, 0, 24, Math.PI * 0.78, Math.PI * 1.22); c.stroke(); },
+      function diode(c) { c.beginPath(); c.moveTo(-40, 0); c.lineTo(40, 0); c.stroke(); c.beginPath(); c.moveTo(-14, -20); c.lineTo(14, 0); c.lineTo(-14, 20); c.closePath(); c.fill(); c.beginPath(); c.moveTo(16, -20); c.lineTo(16, 20); c.moveTo(4, -28); c.lineTo(16, -40); c.moveTo(18, -24); c.lineTo(30, -36); c.stroke(); },
+      function transistor(c) { c.beginPath(); c.arc(0, 0, 30, 0, Math.PI * 2); c.stroke(); c.beginPath(); c.moveTo(-40, 0); c.lineTo(-10, 0); c.moveTo(-10, -18); c.lineTo(-10, 18); c.moveTo(-10, -8); c.lineTo(16, -26); c.lineTo(16, -40); c.moveTo(-10, 8); c.lineTo(16, 26); c.lineTo(16, 40); c.stroke(); c.beginPath(); c.moveTo(16, 26); c.lineTo(4, 24); c.lineTo(10, 14); c.closePath(); c.fill(); },
+      function chip(c) { c.fillRect(-22, -26, 44, 52); c.save(); c.fillStyle = '#5a0000'; c.beginPath(); c.arc(-12, -16, 4, 0, 7); c.fill(); c.restore(); for (let k = -2; k <= 2; k++) { c.fillRect(-36, k * 10 - 2, 14, 4); c.fillRect(22, k * 10 - 2, 14, 4); } },
+      function inductor(c) { c.beginPath(); c.moveTo(-40, 6); c.lineTo(-30, 6); for (let k = 0; k < 4; k++) c.arc(-22 + k * 15, 6, 7.5, Math.PI, 0); c.lineTo(40, 6); c.stroke(); c.beginPath(); c.moveTo(-32, -10); c.lineTo(32, -10); c.moveTo(-32, -18); c.lineTo(32, -18); c.stroke(); },
+      function ground(c) { c.beginPath(); c.moveTo(0, -40); c.lineTo(0, 0); c.moveTo(-30, 0); c.lineTo(30, 0); c.moveTo(-20, 12); c.lineTo(20, 12); c.moveTo(-10, 24); c.lineTo(10, 24); c.moveTo(-3, 34); c.lineTo(3, 34); c.stroke(); },
+      function sw(c) { c.beginPath(); c.moveTo(-40, 10); c.lineTo(-18, 10); c.lineTo(16, -16); c.moveTo(20, 10); c.lineTo(40, 10); c.stroke(); c.beginPath(); c.arc(-18, 10, 5, 0, 7); c.arc(20, 10, 5, 0, 7); c.fill(); },
+      function battery(c) { c.beginPath(); c.moveTo(-40, 0); c.lineTo(-14, 0); c.moveTo(-14, -26); c.lineTo(-14, 26); c.moveTo(0, -14); c.lineTo(0, 14); c.moveTo(14, -26); c.lineTo(14, 26); c.moveTo(28, -14); c.lineTo(28, 14); c.moveTo(28, 0); c.lineTo(40, 0); c.stroke(); c.font = '700 20px ' + FONT_TH; c.textAlign = 'center'; c.fillText('+', -24, -18); }
+    ];
+
+    function iconBadge(c, x, y, r, iconIdx, rot, variant) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(rot);
+      // ฐานไอคอน: รูปทรงต่างกันตาม variant
+      c.fillStyle = '#3d0000';
+      c.strokeStyle = GOLD;
+      c.lineWidth = 6;
+      c.beginPath();
+      if (variant === 0) c.arc(0, 0, r, 0, Math.PI * 2);
+      else if (variant === 1) { const s = r * 0.92; c.moveTo(-s, -s * 0.6); c.lineTo(-s * 0.6, -s); c.lineTo(s, -s); c.lineTo(s, s * 0.6); c.lineTo(s * 0.6, s); c.lineTo(-s, s); c.closePath(); }
+      else { for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + Math.PI / 8; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); }
+      c.fill(); c.stroke();
+      c.scale(r / 52, r / 52);
+      c.strokeStyle = GOLD; c.fillStyle = GOLD;
+      c.lineWidth = 5; c.lineCap = 'round'; c.lineJoin = 'round';
+      ICONS[iconIdx % ICONS.length](c);
+      c.restore();
+    }
+
+    /* ---------- วาดการ์ด Marker 1 ใบ (พิกัดอ้างอิง 1024×1024) ---------- */
+    function drawCard(c, item) {
+      const S = CARD, C = S / 2, idx = item.id;
+      const rnd = mulberry32(20260215 + idx * 7919);
+      const R = (a, b) => a + rnd() * (b - a);
+      const RI = (a, b) => Math.floor(R(a, b + 1));
+
+      // พื้นหลังแดง
+      const bg = c.createRadialGradient(C, C * 0.92, 60, C, C, S * 0.75);
+      bg.addColorStop(0, '#C40000');
+      bg.addColorStop(0.55, '#8B0000');
+      bg.addColorStop(1, '#4a0000');
+      c.fillStyle = bg;
+      c.fillRect(0, 0, S, S);
+
+      // จุดพื้นผิว (texture) แบบสุ่มช่วยให้มี feature เพิ่ม
+      for (let k = 0; k < 260; k++) {
+        c.fillStyle = rnd() < 0.5 ? 'rgba(255,215,0,0.16)' : 'rgba(30,0,0,0.35)';
+        const s = R(2, 6);
+        c.fillRect(R(70, S - 70), R(70, S - 70), s, s);
+      }
+
+      const MED_R = 300;                // รัศมีเหรียญกลาง
+      const inMed = (x, y, pad) => Math.hypot(x - C, y - C) < MED_R + (pad || 28);
+      const IN0 = 78, IN1 = S - 78;      // ขอบด้านในกรอบ
+      const CORNER = 150;                // เขตไอคอนมุม
+
+      const inCorner = (x, y) =>
+        (x < IN0 + CORNER && y < IN0 + CORNER) || (x > IN1 - CORNER && y < IN0 + CORNER) ||
+        (x < IN0 + CORNER && y > IN1 - CORNER) || (x > IN1 - CORNER && y > IN1 - CORNER);
+
+      // ---------- ลายเส้นวงจร PCB ----------
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+      const traceCount = 26 + RI(0, 8);
+      for (let t = 0; t < traceCount; t++) {
+        // จุดเริ่มต้นบนขอบด้านใน
+        const side = RI(0, 3);
+        let x, y, dir;
+        const along = R(IN0 + CORNER * 0.9, IN1 - CORNER * 0.9);
+        if (side === 0) { x = along; y = IN0; dir = 2; }
+        else if (side === 1) { x = IN1; y = along; dir = 4; }
+        else if (side === 2) { x = along; y = IN1; dir = 6; }
+        else { x = IN0; y = along; dir = 0; }
+        const pts = [[x, y]];
+        const segs = RI(2, 4);
+        for (let s = 0; s < segs; s++) {
+          const len = R(40, 170);
+          const d = DIRS[dir];
+          const k = (d[0] && d[1]) ? 0.7071 : 1;
+          let nx = x + d[0] * len * k, ny = y + d[1] * len * k;
+          // หยุดก่อนชนเหรียญกลาง/ขอบ
+          let guard = 0;
+          while ((inMed(nx, ny) || nx < IN0 + 14 || nx > IN1 - 14 || ny < IN0 + 14 || ny > IN1 - 14) && guard < 12) {
+            nx = (nx + x) / 2; ny = (ny + y) / 2; guard++;
+          }
+          if (Math.hypot(nx - x, ny - y) < 14) break;
+          x = nx; y = ny;
+          pts.push([x, y]);
+          dir = (dir + (rnd() < 0.5 ? 1 : 7)) % 8; // หักมุม 45°
+        }
+        if (pts.length < 2) continue;
+        const wdt = R(5, 10);
+        c.strokeStyle = GOLD;
+        c.globalAlpha = R(0.75, 1);
+        c.lineWidth = wdt;
+        c.beginPath();
+        pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])));
+        c.stroke();
+        c.globalAlpha = 1;
+        // pad ปลายเส้น
+        const e = pts[pts.length - 1];
+        const padR = wdt + R(5, 10);
+        c.fillStyle = GOLD;
+        if (rnd() < 0.7) {
+          c.beginPath(); c.arc(e[0], e[1], padR, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#4a0000';
+          c.beginPath(); c.arc(e[0], e[1], padR * 0.42, 0, Math.PI * 2); c.fill();
+        } else {
+          c.fillRect(e[0] - padR, e[1] - padR, padR * 2, padR * 2);
+        }
+        // via ระหว่างทาง
+        if (pts.length > 2 && rnd() < 0.5) {
+          const m = pts[1];
+          c.fillStyle = GOLD;
+          c.beginPath(); c.arc(m[0], m[1], wdt * 0.9, 0, Math.PI * 2); c.fill();
+        }
+      }
+
+      // ---------- ชิป IC 2–3 ตัว ----------
+      const chips = RI(2, 3);
+      let placed = 0, tries = 0;
+      while (placed < chips && tries < 60) {
+        tries++;
+        const w = R(70, 120), h = R(44, 70);
+        const x = R(IN0 + 30, IN1 - 30 - w), y = R(IN0 + 30, IN1 - 30 - h);
+        const cx = x + w / 2, cy = y + h / 2;
+        if (inMed(cx, cy, 90) || inCorner(cx, cy)) continue;
+        placed++;
+        c.fillStyle = '#1c0000';
+        c.strokeStyle = GOLD;
+        c.lineWidth = 3;
+        c.fillRect(x, y, w, h);
+        c.strokeRect(x, y, w, h);
+        c.fillStyle = GOLD;
+        const pins = Math.max(3, Math.floor(w / 18));
+        for (let p = 0; p < pins; p++) {
+          const px = x + ((p + 0.5) * w) / pins - 4;
+          c.fillRect(px, y - 14, 8, 14);
+          c.fillRect(px, y + h, 8, 14);
+        }
+        c.beginPath(); c.arc(x + 12, y + 12, 5, 0, Math.PI * 2); c.fill();
+      }
+
+      // ---------- กรอบ (สไตล์ต่างกัน 3 แบบ + ตัวแปรสุ่ม) ----------
+      const style = idx % 3;
+      c.strokeStyle = GOLD;
+      c.fillStyle = GOLD;
+      // ขอบนอกหนา
+      c.lineWidth = 14;
+      c.strokeRect(22, 22, S - 44, S - 44);
+      if (style === 0) {
+        // เส้นคู่
+        c.lineWidth = 4;
+        c.strokeRect(IN0 - 14, IN0 - 14, IN1 - IN0 + 28, IN1 - IN0 + 28);
+      } else if (style === 1) {
+        // ฟันหวี (ขา connector) ระยะห่างต่างกัน
+        const step = 30 + (idx % 4) * 6;
+        for (let p = IN0 + 40; p < IN1 - 40; p += step) {
+          c.fillRect(p, 36, 10, 26);
+          c.fillRect(S - 62, p, 26, 10);
+        }
+        c.lineWidth = 4;
+        c.beginPath(); c.moveTo(IN0 - 14, S - 64); c.lineTo(S - 64, S - 64); c.stroke();
+        c.beginPath(); c.moveTo(64, IN0 - 14); c.lineTo(64, S - 64); c.stroke();
+      } else {
+        // มุมบาก (chamfer) + เส้นประ
+        const ch = 46 + idx * 3;
+        c.lineWidth = 5;
+        c.setLineDash([26, 14]);
+        c.beginPath();
+        const a = IN0 - 14, b = IN1 + 14;
+        c.moveTo(a + ch, a); c.lineTo(b - ch, a); c.lineTo(b, a + ch); c.lineTo(b, b - ch);
+        c.lineTo(b - ch, b); c.lineTo(a + ch, b); c.lineTo(a, b - ch); c.lineTo(a, a + ch); c.closePath();
+        c.stroke();
+        c.setLineDash([]);
+      }
+
+      // ข้อความบนขอบบน (ไม่สมมาตร ช่วยระบุทิศทาง)
+      c.fillStyle = '#5a0000';
+      c.fillRect(300, 10, 424, 40);
+      c.fillStyle = GOLD;
+      c.font = '600 24px ' + FONT_TH;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('ส่องปั๊บ รับเฮง · by Electronics', C, 31);
+
+      // ---------- เหรียญกลาง ----------
+      c.save();
+      c.shadowColor = 'rgba(0,0,0,0.5)';
+      c.shadowBlur = 30;
+      c.fillStyle = '#3a0000';
+      c.beginPath(); c.arc(C, C, MED_R, 0, Math.PI * 2); c.fill();
+      c.restore();
+      const mg = c.createRadialGradient(C, C - 80, 40, C, C, MED_R);
+      mg.addColorStop(0, '#9e0000');
+      mg.addColorStop(1, '#4a0000');
+      c.fillStyle = mg;
+      c.beginPath(); c.arc(C, C, MED_R - 34, 0, Math.PI * 2); c.fill();
+      // วงแหวนทอง
+      c.strokeStyle = GOLD;
+      c.lineWidth = 8;
+      c.beginPath(); c.arc(C, C, MED_R, 0, Math.PI * 2); c.stroke();
+      c.lineWidth = 3;
+      c.beginPath(); c.arc(C, C, MED_R - 36, 0, Math.PI * 2); c.stroke();
+      // รอยบากแบบ encoder disk (มุมสุ่มเฉพาะใบ)
+      c.lineWidth = 16;
+      c.lineCap = 'butt';
+      let ang = R(0, 0.5);
+      while (ang < Math.PI * 2 - 0.15) {
+        const len = R(0.08, 0.42);
+        c.beginPath(); c.arc(C, C, MED_R - 18, ang, Math.min(ang + len, Math.PI * 2 - 0.05)); c.stroke();
+        ang += len + R(0.07, 0.3);
+      }
+      c.lineCap = 'round';
+
+      // ตัวอักษรจีน
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = '900 340px ' + FONT_ZH;
+      c.lineWidth = 16;
+      c.strokeStyle = '#2a0000';
+      c.strokeText(item.hanzi, C, C - 40);
+      const tg = c.createLinearGradient(0, C - 210, 0, C + 130);
+      tg.addColorStop(0, '#FFF6C2');
+      tg.addColorStop(0.45, GOLD);
+      tg.addColorStop(1, '#D9A000');
+      c.fillStyle = tg;
+      c.fillText(item.hanzi, C, C - 40);
+      // พินอิน + คำอ่าน
+      c.font = '700 60px ' + FONT_TH;
+      c.fillStyle = '#FFE680';
+      c.fillText(item.pinyin + ' (' + item.reading + ')', C, C + 182);
+
+      // ---------- ไอคอนมุม (ต่างกันแต่ละใบ และแต่ละมุมไม่ซ้ำรูปแบบ) ----------
+      const iR = 62;
+      const p0 = IN0 + 66, p1 = IN1 - 66;
+      iconBadge(c, p0, p0, iR, idx, 0, idx % 3);                         // บนซ้าย: ไอคอนหลัก
+      iconBadge(c, p1, p1, iR * 0.85, (idx + 4) % 9, Math.PI / 2, (idx + 1) % 3); // ล่างขวา: ไอคอนรอง
+      // บนขวา: ป้ายหมายเลข
+      c.save();
+      c.translate(p1, p0);
+      c.fillStyle = GOLD;
+      c.beginPath();
+      c.moveTo(-60, -44); c.lineTo(44, -44); c.lineTo(60, -28); c.lineTo(60, 44); c.lineTo(-44, 44); c.lineTo(-60, 28); c.closePath();
+      c.fill();
+      c.fillStyle = '#5a0000';
+      c.font = '800 54px ' + FONT_TH;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('No.' + (idx + 1), 0, 2);
+      c.restore();
+      // ล่างซ้าย: โค้ดจุดไบนารี 3×3 เฉพาะใบ
+      c.save();
+      c.translate(p0 - 54, p1 - 54);
+      c.strokeStyle = GOLD;
+      c.lineWidth = 4;
+      c.strokeRect(0, 0, 108, 108);
+      const bits = (idx + 1) * 37 + 113; // รูปแบบจุดไม่ซ้ำ
+      for (let k = 0; k < 9; k++) {
+        const on = (bits >> k) & 1;
+        const bx = 18 + (k % 3) * 36, by = 18 + Math.floor(k / 3) * 36;
+        c.fillStyle = on ? GOLD : '#2a0000';
+        c.beginPath();
+        if (on) c.arc(bx, by, 12, 0, Math.PI * 2);
+        else c.rect(bx - 7, by - 7, 14, 14);
+        c.fill();
+      }
+      c.restore();
+    }
+
+    function renderCardCanvas(item, size) {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = size || CARD;
+      const c = cv.getContext('2d');
+      c.scale(cv.width / CARD, cv.height / CARD);
+      drawCard(c, item);
+      return cv;
+    }
+
+    /* ---------- โคมไฟจีน (ตกแต่งป้าย) ---------- */
+    function lantern(c, x, y, r) {
+      c.save();
+      c.translate(x, y);
+      c.strokeStyle = GOLD; c.lineWidth = r * 0.05;
+      c.beginPath(); c.moveTo(0, -r * 2.2); c.lineTo(0, -r * 0.9); c.stroke();
+      c.fillStyle = GOLD;
+      c.fillRect(-r * 0.45, -r * 1.02, r * 0.9, r * 0.22);
+      c.fillRect(-r * 0.45, r * 0.8, r * 0.9, r * 0.22);
+      const g = c.createRadialGradient(-r * 0.25, -r * 0.2, r * 0.1, 0, 0, r * 1.1);
+      g.addColorStop(0, '#ff4a2e'); g.addColorStop(0.7, '#C40000'); g.addColorStop(1, '#6a0000');
+      c.fillStyle = g;
+      c.beginPath(); c.ellipse(0, 0, r * 1.05, r * 0.88, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = GOLD; c.lineWidth = r * 0.035;
+      for (let k = -2; k <= 2; k++) { c.beginPath(); c.ellipse(0, 0, Math.abs(k) * r * 0.24 + 0.01, r * 0.88, 0, 0, Math.PI * 2); c.stroke(); }
+      c.fillStyle = GOLD;
+      c.font = '900 ' + r * 0.9 + 'px ' + FONT_ZH;
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('福', 0, r * 0.04);
+      c.strokeStyle = GOLD; c.lineWidth = r * 0.04;
+      for (let k = -3; k <= 3; k++) { c.beginPath(); c.moveTo(k * r * 0.05, r * 1.02); c.lineTo(k * r * 0.07, r * 1.75); c.stroke(); }
+      c.restore();
+    }
+
+    /* ---------- วาดป้ายไวนิล 200×100 ซม. (แนวนอน) ---------- */
+    const BANNER_W = 200, BANNER_H = 100;
+    function drawBanner(canvas, pxPerCm, qrText) {
+      const s = pxPerCm;
+      const W = BANNER_W * s, H = BANNER_H * s;
+      canvas.width = W; canvas.height = H;
+      const c = canvas.getContext('2d');
+      const cm = (v) => v * s;
+
+      // พื้นหลัง
+      const bg = c.createRadialGradient(W / 2, H * 0.3, cm(10), W / 2, H * 0.5, H * 0.75);
+      bg.addColorStop(0, '#B30000'); bg.addColorStop(0.55, '#8B0000'); bg.addColorStop(1, '#4a0000');
+      c.fillStyle = bg; c.fillRect(0, 0, W, H);
+
+      // ลาย PCB จาง ๆ ทั้งผืน
+      const rnd = mulberry32(8888);
+      c.strokeStyle = 'rgba(255,215,0,0.16)';
+      c.fillStyle = 'rgba(255,215,0,0.22)';
+      c.lineWidth = cm(0.35); c.lineCap = 'round'; c.lineJoin = 'round';
+      for (let t = 0; t < 120; t++) {
+        let x = rnd() * W, y = rnd() * H, dir = Math.floor(rnd() * 8);
+        c.beginPath(); c.moveTo(x, y);
+        for (let k = 0; k < 3; k++) {
+          const d = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]][dir];
+          const len = cm(4 + rnd() * 12);
+          x += d[0] * len; y += d[1] * len; c.lineTo(x, y);
+          dir = (dir + (rnd() < 0.5 ? 1 : 7)) % 8;
+        }
+        c.stroke();
+        c.beginPath(); c.arc(x, y, cm(0.7), 0, Math.PI * 2); c.fill();
+      }
+
+      // กรอบทอง
+      c.strokeStyle = GOLD;
+      c.lineWidth = cm(1.2); c.strokeRect(cm(1.5), cm(1.5), W - cm(3), H - cm(3));
+      c.lineWidth = cm(0.3); c.strokeRect(cm(3.2), cm(3.2), W - cm(6.4), H - cm(6.4));
+
+      // ตั้งฟอนต์ให้พอดีความกว้าง (ลดขนาดอัตโนมัติถ้ายาวเกิน)
+      const MIX = '"Prompt", "Noto Sans SC", sans-serif';
+      const fit = (text, weight, size, maxW) => {
+        c.font = weight + ' ' + size + 'px ' + MIX;
+        const w = c.measureText(text).width;
+        if (w > maxW) { size *= maxW / w; c.font = weight + ' ' + size + 'px ' + MIX; }
+        return size;
+      };
+
+      // ---------- เลย์เอาต์ 2 แถว (5+4) + ช่องที่ 10 = QR/วิธีเล่น ----------
+      const cell = cm(35.5), gap = cm(2);
+      const gridW = cell * 5 + gap * 4;          // 185.5 ซม.
+      const gx = (W - gridW) / 2;                // 7.25 ซม.
+      const gy = cm(22.5);                       // ถึง 95.5 ซม.
+
+      // ---------- หัวป้าย (แถบบน) ----------
+      lantern(c, cm(15), cm(10), cm(4.6));
+      lantern(c, W - cm(15), cm(10), cm(4.6));
+      c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+      const title = 'ส่องปั๊บ รับเฮง';
+      const fs = fit(title, '800', cm(10), cm(120));
+      c.lineWidth = cm(0.9); c.strokeStyle = '#3a0000'; c.lineJoin = 'round';
+      c.strokeText(title, W / 2, cm(14.8));
+      const tg = c.createLinearGradient(0, cm(14.8) - fs * 0.8, 0, cm(14.8));
+      tg.addColorStop(0, '#FFF6C2'); tg.addColorStop(0.5, GOLD); tg.addColorStop(1, '#C58F00');
+      c.fillStyle = tg;
+      c.fillText(title, W / 2, cm(14.8));
+      const sub = 'by Electronics  ·  Cyber Chinese New Year  ·  ภารกิจเบญจพร 五福';
+      fit(sub, '600', cm(2.6), cm(140));
+      c.fillStyle = '#FFE680';
+      c.fillText(sub, W / 2, cm(19.8));
+
+      // ---------- ช่องที่ 10: QR + วิธีเล่น + รางวัล ----------
+      const px = gx + 4 * (cell + gap), py = gy + cell + gap;
+      const u = (v) => cm(v);
+      c.fillStyle = 'rgba(40,0,0,0.8)';
+      roundRect(c, px, py, cell, cell, u(1.5)); c.fill();
+      c.strokeStyle = GOLD; c.lineWidth = u(0.45);
+      roundRect(c, px, py, cell, cell, u(1.5)); c.stroke();
+      // QR
+      const qb = u(17), qx = px + u(1.5), qy = py + u(1.5);
+      c.fillStyle = '#ffffff';
+      roundRect(c, qx, qy, qb, qb, u(1)); c.fill();
+      drawQR(c, qrText, qx + u(1), qy + u(1), qb - u(2));
+      c.textAlign = 'center';
+      fit('สแกนเพื่อเล่น', '700', u(1.8), qb);
+      c.fillStyle = GOLD;
+      c.fillText('สแกนเพื่อเล่น', qx + qb / 2, qy + qb + u(2.2));
+      // วิธีเล่น
+      const tx = qx + qb + u(1.6), tMax = px + cell - tx - u(1.2);
+      c.textAlign = 'left';
+      fit('วิธีเล่น', '800', u(2.8), tMax);
+      c.fillStyle = GOLD;
+      c.fillText('วิธีเล่น', tx, qy + u(2.8));
+      const steps = ['1. สแกน QR เปิดเกม', '2. ดูคำใบ้ไทย 5 คำ', '3. ส่องหาอักษรจีน', '4. ครบ 5/5 รับรางวัล'];
+      const ss = Math.min.apply(null, steps.map((t) => fit(t, '500', u(1.6), tMax)));
+      c.font = '500 ' + ss + 'px ' + MIX;
+      c.fillStyle = '#ffffff';
+      steps.forEach((t, i) => c.fillText(t, tx, qy + u(6.4) + i * u(3.1)));
+      // ริบบิ้นรางวัล
+      const rx = px + u(1.5), ry = py + u(23.2), rw = cell - u(3), rh = u(10.8);
+      const rg = c.createLinearGradient(0, ry, 0, ry + rh);
+      rg.addColorStop(0, '#FFF3A6'); rg.addColorStop(0.5, GOLD); rg.addColorStop(1, '#D9A400');
+      c.fillStyle = rg;
+      roundRect(c, rx, ry, rw, rh, u(1)); c.fill();
+      c.strokeStyle = '#8B0000'; c.lineWidth = u(0.2);
+      c.setLineDash([u(0.8), u(0.5)]);
+      roundRect(c, rx + u(0.8), ry + u(0.8), rw - u(1.6), rh - u(1.6), u(0.6)); c.stroke();
+      c.setLineDash([]);
+      c.textAlign = 'center';
+      c.fillStyle = '#8B0000';
+      fit('เก็บครบ 5 คำ 五福', '800', u(3.4), rw - u(3));
+      c.fillText('เก็บครบ 5 คำ 五福', rx + rw / 2, ry + u(4.6));
+      fit('รับของรางวัลทันที!', '800', u(3), rw - u(3));
+      c.fillText('รับของรางวัลทันที!', rx + rw / 2, ry + u(8.6));
+
+      // ---------- วาดการ์ด 9 ใบ (ชุดเดียวกับ marker) ----------
+      DATA.forEach((item, i) => {
+        const x = gx + (i % 5) * (cell + gap), y = gy + Math.floor(i / 5) * (cell + gap);
+        c.save();
+        c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = cm(1.2); c.shadowOffsetY = cm(0.4);
+        c.fillStyle = '#000'; c.fillRect(x, y, cell, cell);
+        c.restore();
+        c.save();
+        c.translate(x, y);
+        c.scale(cell / CARD, cell / CARD);
+        drawCard(c, item);
+        c.restore();
+      });
+    }
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+    }
+
+    function drawQR(c, text, x, y, size) {
+      if (typeof qrcode !== 'function' || !text) {
+        c.fillStyle = '#8B0000';
+        c.font = '700 ' + size * 0.12 + 'px ' + FONT_TH;
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('QR CODE', x + size / 2, y + size / 2);
+        return;
+      }
+      const qr = qrcode(0, 'M');
+      qr.addData(text);
+      qr.make();
+      const n = qr.getModuleCount();
+      const m = size / n;
+      c.fillStyle = '#2a0000';
+      for (let r = 0; r < n; r++) {
+        for (let k = 0; k < n; k++) {
+          if (qr.isDark(r, k)) c.fillRect(Math.floor(x + k * m), Math.floor(y + r * m), Math.ceil(m), Math.ceil(m));
+        }
+      }
+    }
+
+    /* ---------- Download helper ---------- */
+    function downloadCanvas(canvas, name) {
+      return new Promise((resolve) => {
+        canvas.toBlob((blob) => {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = name;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+          resolve();
+        }, 'image/png');
+      });
+    }
+
+    /* ---------- UI ---------- */
+    const qrInput = document.getElementById('qr-url');
+    const bannerCanvas = document.getElementById('banner-canvas');
+
+    function defaultGameUrl() {
+      if (location.protocol === 'file:') return 'https://your-name.github.io/your-repo/';
+      return new URL('./', location.href).href;
+    }
+
+    function renderBannerPreview() {
+      drawBanner(bannerCanvas, 6, qrInput.value.trim() || defaultGameUrl());
+    }
+
+    function renderCards() {
+      const wrap = document.getElementById('cards');
+      wrap.innerHTML = '';
+      DATA.forEach((item) => {
+        const cv = renderCardCanvas(item, CARD);
+        const div = document.createElement('div');
+        div.className = 'card-item';
+        const img = new Image();
+        img.alt = 'marker-' + item.id + ' ' + item.hanzi;
+        img.src = cv.toDataURL('image/png');
+        const meta = document.createElement('div');
+        meta.className = 'card-meta';
+        meta.innerHTML = '<span><b>#' + item.id + '</b> · <span class="zh">' + item.hanzi + '</span> ' + item.pinyin + ' → targetIndex ' + item.id + '</span>';
+        const btn = document.createElement('button');
+        btn.className = 'btn ghost';
+        btn.type = 'button';
+        btn.textContent = '⬇ PNG';
+        btn.addEventListener('click', () => downloadCanvas(cv, 'marker-' + item.id + '.png'));
+        meta.appendChild(btn);
+        div.appendChild(img);
+        div.appendChild(meta);
+        wrap.appendChild(div);
+        item._canvas = cv;
+      });
+    }
+
+    document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === t));
+      document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-' + t.dataset.tab));
+    }));
+    document.querySelectorAll('.btn-print').forEach((b) => b.addEventListener('click', () => window.print()));
+    document.getElementById('btn-qr').addEventListener('click', renderBannerPreview);
+    qrInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') renderBannerPreview(); });
+
+    document.getElementById('btn-dl-banner').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      const old = btn.textContent;
+      btn.textContent = 'กำลังสร้างไฟล์...';
+      await new Promise((r) => setTimeout(r, 30));
+      const big = document.createElement('canvas');
+      drawBanner(big, parseInt(document.getElementById('res').value, 10), qrInput.value.trim() || defaultGameUrl());
+      await downloadCanvas(big, 'banner-200x100cm.png');
+      btn.disabled = false;
+      btn.textContent = old;
+    });
+
+    document.getElementById('btn-dl-all').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      for (const item of DATA) {
+        await downloadCanvas(item._canvas, 'marker-' + item.id + '.png');
+        await new Promise((r) => setTimeout(r, 450));
+      }
+      btn.disabled = false;
+    });
+
+    // รอฟอนต์โหลดก่อนวาด (ไม่งั้นอักษรจีน/ไทยในภาพจะเป็นฟอนต์สำรอง)
+    qrInput.value = defaultGameUrl();
+    const chars = DATA.map((d) => d.hanzi).join('') + '五福';
+    Promise.race([
+      Promise.all([
+        document.fonts.load('900 100px "Noto Sans SC"', chars),
+        document.fonts.load('800 40px "Prompt"', 'ส่องปั๊บ'),
+        document.fonts.load('700 40px "Prompt"', 'Fú'),
+        document.fonts.load('600 40px "Prompt"', 'ส'),
+        document.fonts.load('500 40px "Prompt"', 'ส'),
+        document.fonts.load('400 40px "Prompt"', 'ส')
+      ]),
+      new Promise((r) => setTimeout(r, 5000))
+    ]).catch(() => {}).then(() => {
+      renderCards();
+      renderBannerPreview();
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#8B0000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <!-- ไม่ส่ง referrer: จำเป็นสำหรับเสียงอ่านภาษาจีนสำรองแบบออนไลน์ -->
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="ส่องปั๊บ รับเฮง by Electronics — เกม WebAR ตามหาคำมงคลจีน ภารกิจเบญจพร 五福">
+  <title>ส่องปั๊บ รับเฮง by Electronics</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%238B0000'/%3E%3Ctext x='50' y='72' font-size='64' text-anchor='middle' fill='%23FFD700'%3E%E7%A6%8F%3C/text%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@700;900&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+
+  <!-- A-Frame 1.5.0 + MindAR 1.2.5 -->
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+  <!-- ต้องโหลดก่อน <a-scene> เพื่อให้ component "holo-badge" ลงทะเบียนทัน -->
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+  <!-- พื้นหลังธีม PCB (ซ่อนอัตโนมัติเมื่อกล้อง AR ทำงาน) -->
+  <div id="bg" class="bg-pcb" aria-hidden="true"></div>
+
+  <!-- ================= AR SCENE ================= -->
+  <a-scene
+    id="ar-scene"
+    mindar-image="imageTargetSrc: ./targets.mind; maxTrack: 1; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001"
+    color-space="sRGB"
+    renderer="colorManagement: true; antialias: true; alpha: true"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false"
+    loading-screen="enabled: false">
+
+    <a-entity light="type: ambient; intensity: 0.9; color: #fff2cc"></a-entity>
+    <a-entity light="type: directional; intensity: 1.4; color: #ffffff" position="0.6 1 1.2"></a-entity>
+    <a-entity light="type: point; intensity: 0.8; color: #ffd700; distance: 4" position="0 0 1.5"></a-entity>
+
+    <a-camera position="0 0 0" look-controls="enabled: false" wasd-controls="enabled: false"></a-camera>
+
+    <!-- 9 AR Targets (targetIndex 0-8 ตรงกับ data.js) -->
+    <a-entity mindar-image-target="targetIndex: 0"><a-entity holo-badge="index: 0"></a-entity></a-entity>
+    <a-entity mindar-image-target="targetIndex: 1"><a-entity holo-badge="index: 1"></a-entity></a-entity>
+    <a-entity mindar-image-target="targetIndex: 2"><a-entity holo-badge="index: 2"></a-entity></a-entity>
+    <a-entity mindar-image-target="targetIndex: 3"><a-entity holo-badge="index: 3"></a-entity></a-entity>
+    <a-entity mindar-image-target="targetIndex: 4"><a-entity holo-badge="index: 4"></a-entity></a-entity>
+    <a-entity mindar-image-target="targetIndex: 5"><a-entity holo-badge="index: 5"></a-entity></a-entity>
+    <a-entity mindar-image-target="targetIndex: 6"><a-entity holo-badge="index: 6"></a-entity></a-entity>
+    <a-entity mindar-image-target="targetIndex: 7"><a-entity holo-badge="index: 7"></a-entity></a-entity>
+    <a-entity mindar-image-target="targetIndex: 8"><a-entity holo-badge="index: 8"></a-entity></a-entity>
+  </a-scene>
+
+  <!-- ================= GAME UI ================= -->
+  <main id="ui">
+    <header id="hud" class="hud hidden" aria-label="ภารกิจเบญจพร">
+      <div class="hud-top">
+        <div class="hud-brand">
+          <div class="seal" aria-hidden="true"><span>福</span></div>
+          <div>
+            <b>ส่องปั๊บ รับเฮง</b>
+            <small>by Electronics · ภารกิจเบญจพร <span class="zh">五福</span></small>
+          </div>
+        </div>
+        <div class="hud-progress" aria-live="polite"><span id="hud-count">0</span><small>/5</small></div>
+        <button id="btn-reset" class="icon-btn" type="button" aria-label="สุ่มภารกิจใหม่" title="สุ่มภารกิจใหม่">↻</button>
+      </div>
+      <ol id="hud-slots" class="hud-slots"></ol>
+      <div class="progress-bar"><i id="hud-bar"></i></div>
+    </header>
+
+    <div id="mode-pill" class="mode-pill hidden"></div>
+
+    <div id="scan-hint" class="scan-hint hidden" aria-hidden="true">
+      <div class="reticle"><span></span><span></span><span></span><span></span><div class="scanline"></div></div>
+      <p id="scan-text">ส่องกล้องไปที่ป้ายอักษรจีนที่ตรงกับคำใบ้</p>
+    </div>
+
+    <!-- การ์ดความรู้ -->
+    <section id="kcard" class="kcard" aria-live="polite" aria-hidden="true">
+      <span id="kc-status" class="kc-status">✓ เก็บได้แล้ว!</span>
+      <button id="kc-close" class="icon-btn kc-close" type="button" aria-label="ปิดการ์ด">✕</button>
+      <div class="kc-main">
+        <div id="kc-hanzi" class="kc-hanzi">福</div>
+        <div class="kc-info">
+          <div class="kc-pinyin"><span id="kc-pinyin">Fú</span> <small id="kc-reading">(ฝู)</small></div>
+          <div id="kc-meaning" class="kc-meaning">โชคลาภ</div>
+        </div>
+      </div>
+      <p class="kc-fact"><b>เกร็ดความรู้:</b> <span id="kc-fact"></span></p>
+      <div class="kc-actions">
+        <button id="kc-speak" class="btn-gold" type="button">🔊 ฟังเสียงอีกครั้ง</button>
+        <button id="kc-ok" class="btn-ghost" type="button">ส่องคำต่อไป</button>
+      </div>
+    </section>
+
+    <!-- แถบจำลองป้าย (Simulator Mode) -->
+    <nav id="sim-bar" class="sim-bar hidden" aria-label="โหมดจำลองป้าย">
+      <div class="sim-title"><span><b>โหมดจำลอง</b> · แตะป้ายเพื่อทดสอบแทนการส่องกล้อง</span><span>เลื่อน ›</span></div>
+      <div id="sim-buttons" class="sim-buttons"></div>
+    </nav>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="assertive"></div>
+
+  <div id="loader" class="loader hidden">
+    <div class="spinner"></div>
+    <div id="loader-text">กำลังเปิดกล้อง...</div>
+  </div>
+
+  <!-- ================= START OVERLAY ================= -->
+  <section id="start" class="overlay start">
+    <div class="start-inner">
+      <svg class="emblem" viewBox="0 0 200 200" aria-hidden="true">
+        <defs>
+          <radialGradient id="eg" cx="40%" cy="32%" r="75%">
+            <stop offset="0" stop-color="#fff6b8"/><stop offset=".5" stop-color="#FFD700"/><stop offset="1" stop-color="#b98500"/>
+          </radialGradient>
+        </defs>
+        <g fill="none" stroke="#FFD700" stroke-width="3" stroke-linecap="round" opacity=".85">
+          <path d="M100 6v22M100 172v22M6 100h22M172 100h22"/>
+          <path d="M28 28l16 16h14M172 28l-16 16v14M28 172l16-16v-14M172 172l-16-16h-14"/>
+        </g>
+        <g fill="#FFD700"><circle cx="100" cy="6" r="5"/><circle cx="100" cy="194" r="5"/><circle cx="6" cy="100" r="5"/><circle cx="194" cy="100" r="5"/>
+          <circle cx="58" cy="44" r="4"/><circle cx="156" cy="58" r="4"/><circle cx="44" cy="142" r="4"/><circle cx="142" cy="156" r="4"/></g>
+        <rect x="45" y="45" width="110" height="110" rx="18" transform="rotate(45 100 100)" fill="url(#eg)" stroke="#fff3a6" stroke-width="3"/>
+        <rect x="55" y="55" width="90" height="90" rx="12" transform="rotate(45 100 100)" fill="none" stroke="#8B0000" stroke-width="3" stroke-dasharray="6 5"/>
+        <text x="100" y="100" transform="rotate(180 100 100)" dominant-baseline="central" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-weight="900" font-size="74" fill="#8B0000">福</text>
+      </svg>
+
+      <h1 class="title">ส่องปั๊บ รับเฮง</h1>
+      <p class="subtitle">by Electronics</p>
+      <p class="tagline">Cyber Chinese New Year · ภารกิจเบญจพร <span class="zh">五福</span></p>
+
+      <ol class="steps">
+        <li><span class="step-no">1</span><span>ดู <b>คำใบ้ภาษาไทย 5 คำ</b> บนแถบภารกิจด้านบน (ระบบสุ่มให้ไม่ซ้ำกัน)</span></li>
+        <li><span class="step-no">2</span><span>เดาว่าเป็นอักษรจีนตัวไหน แล้ว <b>ส่องกล้อง</b> ไปที่ป้ายอักษรจีนบนไวนิล</span></li>
+        <li><span class="step-no">3</span><span>เก็บครบ <b>5/5 คำ</b> แสดงหน้าจอให้เจ้าหน้าที่ <b>รับของรางวัล!</b></span></li>
+      </ol>
+
+      <button id="btn-start" class="btn-gold btn-wide btn-start" type="button">เริ่มภารกิจเบญจพร</button>
+      <div id="start-mode" class="start-mode">กำลังตรวจสอบระบบ AR...</div>
+      <p class="start-note">📷 กรุณากด “อนุญาต” เมื่อระบบขอใช้กล้อง · 🔊 เปิดเสียงเพื่อฟังการออกเสียงภาษาจีน</p>
+    </div>
+  </section>
+
+  <!-- ================= VICTORY MODAL ================= -->
+  <section id="victory" class="overlay victory hidden" role="dialog" aria-modal="true" aria-labelledby="v-title">
+    <div id="victory-inner" class="victory-inner">
+      <span class="v-badge">🏮 ภารกิจสำเร็จ 5/5 🏮</span>
+      <h2 id="v-title" class="title v-title">เฮง เฮง เฮง!</h2>
+      <p class="v-sub">คุณเก็บคำอวยพรเบญจพร <span class="zh">五福</span> ครบแล้ว</p>
+      <div id="v-cards" class="v-cards"></div>
+      <p id="v-blessing" class="v-blessing"></p>
+      <div class="v-claim">
+        <p>📱 แสดงหน้าจอนี้ให้เจ้าหน้าที่บูธ<br>เพื่อรับของรางวัล</p>
+        <div id="v-code" class="v-code">----</div>
+        <div id="v-time" class="v-time"></div>
+      </div>
+      <button id="btn-replay" class="btn-gold btn-wide" type="button">🎲 สุ่มภารกิจเล่นใหม่</button>
+    </div>
+  </section>
+
+  <canvas id="confetti" aria-hidden="true"></canvas>
+</body>
+</html>
