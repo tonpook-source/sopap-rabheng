@@ -15,15 +15,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@700;900&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <!-- ?v=… บังคับให้เบราว์เซอร์โหลดไฟล์ใหม่ทุกครั้งที่อัปเดต (เปลี่ยนเลขทุกครั้งที่แก้ไฟล์) -->
+  <link rel="stylesheet" href="style.css?v=3">
 
   <!-- A-Frame 1.5.0 + MindAR 1.2.5 -->
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
 
   <!-- ต้องโหลดก่อน <a-scene> เพื่อให้ component "holo-badge" ลงทะเบียนทัน -->
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script src="data.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </head>
 <body>
   <!-- พื้นหลังธีม PCB (ซ่อนอัตโนมัติเมื่อกล้อง AR ทำงาน) -->
