@@ -76,8 +76,34 @@ body.ar-live { background: transparent !important; }
 /* ซ่อนปุ่ม VR/AR/เต็มจอของ A-Frame */
 .a-enter-vr, .a-enter-ar, .a-orientation-modal { display: none !important; }
 
-/* A-Frame / MindAR */
-a-scene { position: fixed; inset: 0; }
+/* A-Frame / MindAR
+   วิดีโอกล้องของ MindAR ถูกแปะท้าย <body> ด้วย z-index:-2 ซึ่ง Safari/บางเบราว์เซอร์วาดไว้ใต้พื้นหลัง (จอดำ)
+   → ดันวิดีโอขึ้นเป็นชั้นบวก: วิดีโอ (1) < ฉาก 3D (2) < UI (10) */
+a-scene { position: fixed; inset: 0; z-index: 2; }
+body.ar-live > video { z-index: 1 !important; display: block; object-fit: cover; }
+
+.inapp-note {
+  margin: 10px auto 0;
+  max-width: 320px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 215, 0, 0.5);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+  color: #fff;
+}
+.inapp-btn {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #5a0000;
+  font-weight: 700;
+  text-decoration: none;
+}
 body.demo a-scene, body.demo .a-canvas { display: none !important; }
 
 /* ---------- ชั้น UI ---------- */

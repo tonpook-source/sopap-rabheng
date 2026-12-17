@@ -14,6 +14,24 @@
   const params = new URLSearchParams(location.search);
   const FORCE_DEMO = ['true', '1', 'yes'].includes((params.get('demo') || '').toLowerCase());
 
+  // เบราว์เซอร์ในแอป (LINE / Facebook / IG ฯลฯ) มักเปิดกล้องแล้วจอดำ
+  const UA = navigator.userAgent || '';
+  const IS_IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const IN_APP = /\bLine\//i.test(UA) ? 'LINE'
+    : /FBAN|FBAV|FB_IAB|FBIOS/i.test(UA) ? 'Facebook'
+    : /Messenger/i.test(UA) ? 'Messenger'
+    : /Instagram/i.test(UA) ? 'Instagram'
+    : /MicroMessenger/i.test(UA) ? 'WeChat'
+    : /musical_ly|TikTok|BytedanceWebview/i.test(UA) ? 'TikTok'
+    : /KAKAOTALK/i.test(UA) ? 'KakaoTalk'
+    : '';
+  // LINE รองรับพารามิเตอร์ openExternalBrowser=1 → เด้งไปเปิดในเบราว์เซอร์หลักให้อัตโนมัติ
+  if (IN_APP === 'LINE' && params.get('openExternalBrowser') !== '1') {
+    const u = new URL(location.href);
+    u.searchParams.set('openExternalBrowser', '1');
+    location.replace(u.toString());
+  }
+
   /* =========================================================
      1) A-Frame component: โมเดลโฮโลแกรมสีทอง (torus + octahedron)
      ========================================================= */
@@ -817,6 +835,39 @@
     });
   }
 
+  /* วิดีโอกล้องบางเครื่อง (iOS / เบราว์เซอร์ในแอป) ได้สตรีมแล้วแต่ไม่ยอมเล่น = จอดำ
+     → สั่ง play() ซ้ำ, ให้แตะจอเพื่อเล่น และถ้ายังไม่ขึ้นภาพ แนะนำให้เปิดในเบราว์เซอร์หลัก */
+  function watchVideo() {
+    const findVideo = () => Array.from(document.querySelectorAll('body > video')).pop();
+    const kick = () => {
+      const v = findVideo();
+      if (!v) return;
+      v.muted = true;
+      v.setAttribute('playsinline', '');
+      v.setAttribute('webkit-playsinline', '');
+      if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+    };
+    const isLive = () => {
+      const v = findVideo();
+      return !!(v && !v.paused && v.readyState >= 2 && v.videoWidth > 0);
+    };
+    kick();
+    const onTap = () => { kick(); if (isLive()) document.removeEventListener('touchend', onTap, true); };
+    document.addEventListener('touchend', onTap, true);
+    document.addEventListener('click', onTap, true);
+    setTimeout(kick, 800);
+    setTimeout(() => {
+      if (isLive()) return;
+      kick();
+      toast('📷 ยังไม่เห็นภาพจากกล้อง? <b>แตะหน้าจอ 1 ครั้ง</b>' +
+        (IN_APP ? '<br>หรือเปิดลิงก์นี้ใน <b>' + (IS_IOS ? 'Safari' : 'Chrome') + '</b> แทนแอป ' + IN_APP : ''), 6000);
+    }, 3000);
+    setTimeout(() => {
+      if (isLive()) return;
+      toast('📷 กล้องยังไม่แสดงภาพ<br>ลองปิดแอปอื่นที่ใช้กล้อง แล้วเปิดลิงก์ใน <b>' + (IS_IOS ? 'Safari' : 'Chrome') + '</b> ใหม่อีกครั้ง', 7000);
+    }, 9000);
+  }
+
   function startAR() {
     const scene = $('ar-scene');
     ui.loader.classList.remove('hidden');
@@ -843,6 +894,7 @@
       ui.modePill.classList.remove('hidden');
       setTimeout(() => ui.modePill.classList.add('hidden'), 2500);
       showScanHint(true);
+      watchVideo();
     }, { once: true });
     scene.addEventListener('arError', () => fail('ไม่ได้รับอนุญาตให้ใช้กล้อง หรือกล้องไม่พร้อมใช้งาน'), { once: true });
 
@@ -894,6 +946,24 @@
       if (state.found.length > 0) ui.btnStart.textContent = 'เล่นต่อ (' + state.found.length + '/5)';
       return res;
     });
+
+    if (IN_APP) {
+      const note = document.createElement('div');
+      note.className = 'inapp-note';
+      const browser = IS_IOS ? 'Safari' : 'Chrome';
+      note.innerHTML = '⚠️ กำลังเปิดผ่านแอป <b>' + IN_APP + '</b> กล้องอาจเป็นจอดำ<br>' +
+        'แนะนำกด <b>⋯ / ⋮</b> แล้วเลือก “เปิดใน ' + browser + '”';
+      if (!IS_IOS) {
+        const a = document.createElement('a');
+        a.className = 'inapp-btn';
+        a.textContent = 'เปิดใน Chrome';
+        a.href = 'intent://' + location.host + location.pathname + location.search +
+          '#Intent;scheme=https;package=com.android.chrome;end';
+        note.appendChild(document.createElement('br'));
+        note.appendChild(a);
+      }
+      ui.startMode.insertAdjacentElement('afterend', note);
+    }
 
     ui.btnStart.addEventListener('click', async () => {
       Sound.unlock(); // ต้องเรียกใน user gesture เพื่อปลดล็อกเสียงบน iOS/Android
